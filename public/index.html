@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management</title>
+    <style>
+        body {
+            font-family: sans-serif;
+        }
+
+        input,
+        button {
+            margin: 4px;
+        }
+
+        table {
+            margin-top: 10px;
+            border: 1px solid black;
+        }
+
+        th,
+        td {
+            border: 1px solid black;
+            padding: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Students</h2>
+
+    <form id="studentForm">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="text" id="rollNumber" placeholder="Roll No" required>
+        <input type="text" id="branch" placeholder="Branch">
+        <input type="number" id="marks" placeholder="Marks">
+        <button type="submit">Add</button>
+    </form>
+
+    <table id="studentsTable">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Roll</th>
+                <th>Branch</th>
+                <th>Marks</th>
+                <th>Del</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const form = document.getElementById('studentForm');
+        const tableBody = document.querySelector('#studentsTable tbody');
+
+        async function loadStudents() {
+            const res = await fetch('/api/students');
+            const data = await res.json();
+            tableBody.innerHTML = '';
+
+            data.forEach(s => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${s.name}</td>
+                    <td>${s.rollNumber}</td>
+                    <td>${s.branch}</td>
+                    <td>${s.marks}</td>
+                    <td><button onclick="deleteStudent('${s._id}')">X</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const student = {
+                name: document.getElementById('name').value,
+                rollNumber: document.getElementById('rollNumber').value,
+                branch: document.getElementById('branch').value,
+                marks: document.getElementById('marks').value
+            };
+
+            const res = await fetch('/api/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(student)
+            });
+
+            if (res.ok) {
+                form.reset();
+                loadStudents();
+            } else {
+                const error = await res.json();
+                alert('Error: ' + error.message);
+            }
+        });
+
+        async function deleteStudent(id) {
+            await fetch(`/api/students/${id}`, { method: 'DELETE' });
+            loadStudents();
+        }
+
+        loadStudents();
+    </script>
+</body>
+
+</html>
